@@ -23,7 +23,7 @@ export const ImageCache = {
         }
     },
     delete: (key: string) => {
-        imageCache.get(key).then((tmpFile) => fs.unlink(tmpFile, () => {}));
+        imageCache.get(key).then((tmpFile) => fs.unlink(tmpFile, () => { }));
         imageCache.delete(key);
     },
     set: (key: string, value: Thenable<string>) => {
@@ -42,7 +42,10 @@ export const ImageCache = {
             return ImageCache.get(absoluteImagePath);
         } else {
             try {
-                const absoluteImageUrl = URI.parse(absoluteImagePath);
+                const absoluteImageUrl =
+                    absoluteImagePath.startsWith('http://') || absoluteImagePath.startsWith('https://')
+                        ? URI.parse(absoluteImagePath)
+                        : URI.file(absoluteImagePath);
                 if (!fs.existsSync(storagePath)) {
                     fs.mkdirSync(storagePath);
                 }
@@ -75,10 +78,10 @@ export const ImageCache = {
                         try {
                             const handle = fs.watch(absoluteImagePath, function fileChangeListener() {
                                 handle.close();
-                                fs.unlink(filePath, () => {});
+                                fs.unlink(filePath, () => { });
                                 ImageCache.delete(absoluteImagePath);
                             });
-                        } catch (e) {}
+                        } catch (e) { }
                         copyFile(absoluteImagePath, filePath, (err) => {
                             if (!err) {
                                 resolve(filePath);
@@ -99,7 +102,7 @@ export const ImageCache = {
 
     cleanup: () => {
         imageCache.forEach((value) => {
-            value.then((tmpFile) => fs.unlink(tmpFile, () => {}));
+            value.then((tmpFile) => fs.unlink(tmpFile, () => { }));
         });
         imageCache.clear();
     },

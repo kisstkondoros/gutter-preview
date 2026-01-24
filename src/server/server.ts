@@ -105,7 +105,7 @@ async function collectEntries(
         .map((pattern: string) => {
             try {
                 return RegexParser(pattern);
-            } catch {} // Illegal regular expression strings are ignored.
+            } catch { } // Illegal regular expression strings are ignored.
         })
         .filter((p: RegExp | undefined) => !!p);
 
@@ -148,7 +148,7 @@ async function collectEntries(
                         .map((mapper) => {
                             try {
                                 return mapper.map(request.fileName, urlMatch.url, { relativeImageDir });
-                            } catch (e) {}
+                            } catch (e) { }
                         })
                         .filter((item) => nonNullOrEmpty(item) && nonHttpOnly(item));
 
@@ -183,7 +183,10 @@ async function convertToLocalImagePath(
         let isPatternSupported: boolean;
 
         if (!isDataUri) {
-            const absoluteImageUrl = URI.parse(absoluteImagePath);
+            const absoluteImageUrl =
+                absoluteImagePath.startsWith('http://') || absoluteImagePath.startsWith('https://')
+                    ? URI.parse(absoluteImagePath)
+                    : URI.file(absoluteImagePath);
             if (absoluteImageUrl && absoluteImageUrl.path) {
                 let absolutePath = path.parse(absoluteImageUrl.path);
                 isExtensionSupported = acceptedExtensions.some(
