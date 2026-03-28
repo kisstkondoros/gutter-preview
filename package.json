@@ -5,7 +5,7 @@
   "author": "Tamas Kiss",
   "publisher": "kisstkondoros",
   "license": "MIT",
-  "version": "0.32.2",
+  "version": "0.32.3",
   "displayName": "Image preview",
   "icon": "images/logo.png",
   "engines": {
@@ -104,6 +104,7 @@
     "vscode:prepublish": "npm run build"
   },
   "devDependencies": {
+    "@types/mime-types": "^3.0.1",
     "@types/node": "^20.12.8",
     "@types/node-fetch": "^2.6.11",
     "@types/tmp": "^0.2.6",
@@ -112,6 +113,7 @@
     "husky": "^9.0.11",
     "image-size": "^1.1.1",
     "json5": "^2.2.3",
+    "mime-types": "^3.0.2",
     "node-fetch": "^3.3.2",
     "prettier": "^3.2.5",
     "regex-parser": "^2.3.0",
