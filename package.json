@@ -99,9 +99,9 @@
   },
   "main": "./dist/extension",
   "scripts": {
-    "dev": "tsup --watch",
-    "build": "tsup && tsc --noEmit",
-    "vscode:prepublish": "npm run build"
+    "dev": "tsdown --watch",
+    "build": "tsdown && tsc --noEmit",
+    "vscode:prepublish": "pnpm run build"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

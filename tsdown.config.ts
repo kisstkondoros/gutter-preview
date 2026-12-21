@@ -1,0 +1,29 @@
+import { defineConfig } from 'tsdown';
+
+const shared = {
+    format: ['cjs'] as const,
+    outDir: 'dist',
+    sourcemap: true,
+    outputOptions: {
+        entryFileNames: '[name].js',
+        codeSplitting: false,
+    },
+    deps: {
+        alwaysBundle: [/.*/],
+        neverBundle: ['vscode'],
+        onlyBundle: false,
+    },
+};
+
+export default defineConfig([
+    {
+        ...shared,
+        entry: { extension: './src/extension.ts' },
+        clean: true,
+    },
+    {
+        ...shared,
+        entry: { server: './src/server/server.ts' },
+        clean: false,
+    },
+]);
