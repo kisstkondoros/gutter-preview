@@ -1,12 +1,15 @@
 {
   "compilerOptions": {
-    "module": "commonjs",
-    "target": "es5",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "target": "ES2022",
     "outDir": "out",
     "sourceMap": true,
     "rootDir": "src",
     "esModuleInterop": true,
-    "skipLibCheck": true
+    "strict": false,
+    "skipLibCheck": true,
+    "types": ["node"]
   },
-  "include": ["src/**/*.ts", "./node_modules/vscode/vscode.d.ts", "./node_modules/vscode/lib/*"]
+  "include": ["src/**/*.ts"]
 }

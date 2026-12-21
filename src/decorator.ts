@@ -1,4 +1,4 @@
-import * as util from 'util';
+import * as fs from 'fs';
 import * as vscode from 'vscode';
 import slash from 'slash';
 import { imageSize } from 'image-size';
@@ -176,7 +176,9 @@ export function imageDecorator(
                         if (isUrlEncodedFile(item.originalImagePath)) {
                             result = Promise.resolve(formatPreview(item.imagePath, { hasOpenFileCommand: false }));
                         } else {
-                            const dimensionsOfPromise = util.promisify(imageSize)(item.imagePath);
+                            const dimensionsOfPromise = fs.promises
+                                .readFile(item.imagePath)
+                                .then((buffer) => imageSize(buffer));
                             const sizeOfPromise = getFilesize(item.imagePath);
 
                             result = Promise.all([dimensionsOfPromise, sizeOfPromise]).then(
