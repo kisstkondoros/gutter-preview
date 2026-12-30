@@ -57,9 +57,8 @@ export function imageDecorator(
             ? vscode.Uri.parse(imageInfo.imagePath)
             : vscode.Uri.file(slash(imageInfo.imagePath));
 
-        const underlineEnabled = editor && editor.document
-            ? getConfiguredProperty(editor.document, 'showUnderline', true)
-            : true;
+        const underlineEnabled =
+            editor && editor.document ? getConfiguredProperty(editor.document, 'showUnderline', true) : true;
 
         var range = client.protocol2CodeConverter.asRange(imageInfo.range);
         decorations.push({

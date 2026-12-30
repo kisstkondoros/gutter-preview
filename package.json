@@ -1,31 +1,57 @@
 {
   "name": "vscode-gutter-preview",
+  "displayName": "Image preview",
+  "version": "0.32.2",
   "private": true,
   "description": "Shows image preview in the gutter and on hover",
-  "author": "Tamas Kiss",
-  "publisher": "kisstkondoros",
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "image",
+    "preview",
+    "vscode"
+  ],
   "license": "MIT",
-  "version": "0.32.2",
-  "displayName": "Image preview",
-  "icon": "images/logo.png",
-  "engines": {
-    "vscode": "^1.88.1"
-  },
+  "author": "Tamas Kiss",
   "repository": {
     "type": "git",
     "url": "https://github.com/kisstkondoros/gutter-preview.git"
   },
-  "keywords": [
-    "vscode",
-    "image",
-    "preview"
-  ],
-  "categories": [
-    "Other"
-  ],
-  "activationEvents": [
-    "onStartupFinished"
-  ],
+  "publisher": "kisstkondoros",
+  "main": "./dist/extension",
+  "scripts": {
+    "dev": "tsdown --watch",
+    "check": "oxlint --type-aware --type-check",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "build": "tsdown",
+    "vscode:prepublish": "pnpm run check && pnpm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/node-fetch": "^2.6.13",
+    "@types/tmp": "^0.2.6",
+    "@types/vscode": "^1.150.0",
+    "filesize": "^11.0.36",
+    "husky": "^9.1.7",
+    "image-size": "^2.3.0",
+    "json5": "^2.2.3",
+    "node-fetch": "^3.3.2",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
+    "oxlint-tsgolint": "^7.1.2000",
+    "regex-parser": "^2.3.2",
+    "slash": "^5.1.0",
+    "strip-bom": "^5.0.0",
+    "tmp": "^0.2.7",
+    "tsdown": "^0.23.10",
+    "typescript": "7.1.2",
+    "vscode-languageclient": "^12.0.0",
+    "vscode-languageserver": "^11.0.2",
+    "vscode-languageserver-textdocument": "^1.0.16",
+    "vscode-uri": "^3.2.0"
+  },
   "contributes": {
     "configuration": {
       "type": "object",
@@ -97,37 +123,11 @@
       }
     }
   },
-  "main": "./dist/extension",
-  "scripts": {
-    "dev": "tsdown --watch",
-    "check": "oxlint --type-aware --type-check",
-    "format": "oxfmt",
-    "format:check": "oxfmt --check",
-    "build": "tsdown",
-    "vscode:prepublish": "pnpm run check && pnpm run build"
-  },
-  "devDependencies": {
-    "@types/node": "^26.6.12",
-    "@types/node-fetch": "^2.6.13",
-    "@types/tmp": "^0.2.6",
-    "@types/vscode": "^1.150.0",
-    "filesize": "^11.0.36",
-    "husky": "^9.1.7",
-    "image-size": "^2.3.0",
-    "json5": "^2.2.3",
-    "node-fetch": "^3.3.2",
-    "oxfmt": "^0.84.0",
-    "oxlint": "^1.99.0",
-    "oxlint-tsgolint": "^7.1.2000",
-    "regex-parser": "^2.3.2",
-    "slash": "^5.1.0",
-    "strip-bom": "^5.0.0",
-    "tmp": "^0.2.7",
-    "tsdown": "^0.23.10",
-    "typescript": "7.1.2",
-    "vscode-languageclient": "^12.0.0",
-    "vscode-languageserver": "^11.0.2",
-    "vscode-languageserver-textdocument": "^1.0.16",
-    "vscode-uri": "^3.2.0"
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "icon": "images/logo.png",
+  "engines": {
+    "vscode": "^1.88.1"
   }
 }

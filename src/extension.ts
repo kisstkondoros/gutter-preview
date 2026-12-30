@@ -187,7 +187,11 @@ export function activate(context: ExtensionContext) {
                     if (!range) continue;
 
                     const pendingDefinitionRequest = commands
-                        .executeCommand<(Location | LocationLink)[]>('vscode.executeDefinitionProvider', document.uri, position)
+                        .executeCommand<(Location | LocationLink)[]>(
+                            'vscode.executeDefinitionProvider',
+                            document.uri,
+                            position,
+                        )
                         .then((definitions) => {
                             if (token.isCancellationRequested) return Promise.reject();
                             const pendingRequests = definitions.map((definition) => {

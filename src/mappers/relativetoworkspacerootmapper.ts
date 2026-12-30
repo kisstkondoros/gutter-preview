@@ -66,7 +66,11 @@ class RelativeToWorkspaceRootFileUrlMapper implements AbsoluteUrlMapper {
         return absoluteImagePath;
     }
 
-    refreshConfig(workspaceFolder: string | undefined, sourcefolders: string[], paths: { [alias: string]: string | string[] }) {
+    refreshConfig(
+        workspaceFolder: string | undefined,
+        sourcefolders: string[],
+        paths: { [alias: string]: string | string[] },
+    ) {
         this.workspaceFolder = workspaceFolder ?? '';
         this.additionalSourceFolders = sourcefolders;
         this.paths = paths;
