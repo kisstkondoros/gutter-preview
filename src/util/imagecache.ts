@@ -9,11 +9,11 @@ import { replaceCurrentColorInFileContent } from './currentColorHelper';
 
 tmp.setGracefulCleanup();
 
-let imageCache: Map<String, Thenable<string>> = new Map();
+let imageCache: Map<string, Thenable<string>> = new Map();
 let currentColor: string;
 let storagePath: string;
 export const ImageCache = {
-    configure: (clientStoragePath) => {
+    configure: (clientStoragePath: string) => {
         storagePath = clientStoragePath;
     },
     setCurrentColor: (color: string) => {
@@ -23,7 +23,7 @@ export const ImageCache = {
         }
     },
     delete: (key: string) => {
-        imageCache.get(key).then((tmpFile) => fs.unlink(tmpFile, () => {}));
+        void imageCache.get(key)?.then((tmpFile) => fs.unlink(tmpFile, () => {}));
         imageCache.delete(key);
     },
     set: (key: string, value: Thenable<string>) => {
@@ -38,8 +38,9 @@ export const ImageCache = {
     },
     store: (absoluteImagePath: string): Thenable<string> => {
         const currentColorForClojure: string = currentColor;
-        if (ImageCache.has(absoluteImagePath)) {
-            return ImageCache.get(absoluteImagePath);
+        const existing = ImageCache.get(absoluteImagePath);
+        if (existing) {
+            return existing;
         } else {
             try {
                 const absoluteImageUrl = URI.parse(absoluteImagePath);
@@ -62,6 +63,10 @@ export const ImageCache = {
                                     return;
                                 }
                                 const dest = fs.createWriteStream(filePath);
+                                if (!resp.body) {
+                                    reject(new Error('Response body is empty'));
+                                    return;
+                                }
                                 resp.body.pipe(dest);
                                 resp.body.on('error', (err) => {
                                     reject(err);
@@ -78,7 +83,7 @@ export const ImageCache = {
                                 fs.unlink(filePath, () => {});
                                 ImageCache.delete(absoluteImagePath);
                             });
-                        } catch (e) {}
+                        } catch {}
                         copyFile(absoluteImagePath, filePath, (err) => {
                             if (!err) {
                                 resolve(filePath);

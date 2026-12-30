@@ -5,8 +5,8 @@ import { AbsoluteUrlMapper } from './mapper';
 import { ImageCache } from '../util/imagecache';
 
 export const simpleUrlMapper: AbsoluteUrlMapper = {
-    map(fileName: string, imagePath: string) {
-        let absoluteImagePath: string;
+    map(_fileName: string, imagePath: string) {
+        let absoluteImagePath: string | undefined;
         if (imagePath.indexOf('http') == 0) {
             absoluteImagePath = imagePath;
         } else if (imagePath.indexOf('//') == 0) {

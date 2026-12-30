@@ -45,7 +45,7 @@ import { ImagePathRecognizer } from './recognizer';
 
 export const localLinkRecognizer: ImagePathRecognizer = {
     recognize: (lineIndex: number, line: string) => {
-        let match: RegExpExecArray;
+        let match: RegExpExecArray | null;
         const result = [];
         while ((match = _unixLinkPattern.exec(line))) {
             if (match.length > 1) {

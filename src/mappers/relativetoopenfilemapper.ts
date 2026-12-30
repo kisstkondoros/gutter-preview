@@ -6,7 +6,7 @@ import { ImageCache } from '../util/imagecache';
 
 export const relativeToOpenFileUrlMapper: AbsoluteUrlMapper = {
     map(fileName: string, imagePath: string, additionalMetadata?: { relativeImageDir?: string }) {
-        let absoluteImagePath: string;
+        let absoluteImagePath: string | undefined;
         const pathName = path.normalize(imagePath);
         if (pathName) {
             let testImagePath = path.join(fileName, '..', additionalMetadata?.relativeImageDir || '', pathName);

@@ -156,7 +156,8 @@ export function loadTsconfig(
     try {
         config = JSON5.parse(cleanedJson);
     } catch (e) {
-        throw new Error(`${configFilePath} is malformed ${e.message}`);
+        const message = e instanceof Error ? e.message : String(e);
+        throw new Error(`${configFilePath} is malformed ${message}`);
     }
 
     let extendedConfig = config.extends;

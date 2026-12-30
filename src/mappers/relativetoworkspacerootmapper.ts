@@ -6,12 +6,12 @@ import { ImageCache } from '../util/imagecache';
 
 class RelativeToWorkspaceRootFileUrlMapper implements AbsoluteUrlMapper {
     private additionalSourceFolders: string[] = [];
-    private workspaceFolder: string;
-    private paths: { [alias: string]: string | string[] };
-    private aliases: string[];
+    private workspaceFolder: string = '';
+    private paths: { [alias: string]: string | string[] } = {};
+    private aliases: string[] = [];
 
-    map(fileName: string, imagePath: string) {
-        let absoluteImagePath: string;
+    map(_fileName: string, imagePath: string) {
+        let absoluteImagePath: string | undefined;
 
         if (this.workspaceFolder) {
             let rootPath = path.normalize(this.workspaceFolder);
@@ -48,7 +48,7 @@ class RelativeToWorkspaceRootFileUrlMapper implements AbsoluteUrlMapper {
                     } else if (this.additionalSourceFolders.length > 0) {
                         for (let i = 0; i < this.additionalSourceFolders.length; i++) {
                             const additionalSourceFolder = this.additionalSourceFolders[i];
-                            let testImagePath;
+                            let testImagePath: string;
                             if (path.isAbsolute(additionalSourceFolder)) {
                                 testImagePath = path.join(additionalSourceFolder, testPath);
                             } else {
@@ -66,8 +66,8 @@ class RelativeToWorkspaceRootFileUrlMapper implements AbsoluteUrlMapper {
         return absoluteImagePath;
     }
 
-    refreshConfig(workspaceFolder: string, sourcefolders: string[], paths: { [alias: string]: string | string[] }) {
-        this.workspaceFolder = workspaceFolder;
+    refreshConfig(workspaceFolder: string | undefined, sourcefolders: string[], paths: { [alias: string]: string | string[] }) {
+        this.workspaceFolder = workspaceFolder ?? '';
         this.additionalSourceFolders = sourcefolders;
         this.paths = paths;
         this.aliases = Object.keys(paths);

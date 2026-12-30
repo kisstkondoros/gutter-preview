@@ -12,7 +12,7 @@ export interface ImageInfoRequest {
     uri: string;
     fileName: string;
     visibleLines: number[];
-    workspaceFolder: string;
+    workspaceFolder: string | undefined;
     additionalSourcefolders: string[];
     currentColor: string;
     paths: {

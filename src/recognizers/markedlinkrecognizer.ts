@@ -2,8 +2,8 @@ import { ImagePathRecognizer, UrlMatch } from './recognizer';
 
 export const markedLinkRecognizer: ImagePathRecognizer = {
     recognize: (lineIndex: number, line: string): UrlMatch[] => {
-        let pattern: RegExp = /(\[.*\])\(([^"]*)(\".*\")?\)/gi;
-        let match: RegExpExecArray;
+        let pattern: RegExp = /(\[.*\])\(([^"]*)(".*")?\)/gi;
+        let match: RegExpExecArray | null;
         const result = [];
         while ((match = pattern.exec(line))) {
             if (match.length > 0) {

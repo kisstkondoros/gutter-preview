@@ -49,16 +49,15 @@ connection.onRequest(
         try {
             let document = documents.get(request.uri);
             if (document) {
-                const cancellation = new Promise<ImageInfo[]>((res, rej) => {
+                const cancellation = new Promise<(ImageInfo | null)[]>((res) => {
                     cancellationToken.onCancellationRequested(() => {
                         res([]);
                     });
                 });
                 return Promise.race([collectEntries(document, request, cancellationToken), cancellation])
-                    .then((values) => values.filter((p) => !!p))
-                    .then((entries) => {
+                    .then((values): ImageInfoResponse => {
                         return {
-                            images: entries.filter((p) => !!p),
+                            images: values.filter((p): p is ImageInfo => !!p),
                         };
                     })
                     .catch((e) => {
@@ -89,8 +88,8 @@ async function collectEntries(
     document: TextDocument,
     request: ImageInfoRequest,
     cancellationToken: CancellationToken,
-): Promise<ImageInfo[]> {
-    let items = [];
+): Promise<(ImageInfo | null)[]> {
+    let items: Promise<ImageInfo | null>[] = [];
     ImageCache.setCurrentColor(request.currentColor);
     absoluteUrlMappers.forEach((absoluteUrlMapper) =>
         absoluteUrlMapper.refreshConfig(request.workspaceFolder, request.additionalSourcefolders, request.paths),
@@ -114,7 +113,7 @@ async function collectEntries(
     for (const lineIndex of request.visibleLines) {
         var line = lines[lineIndex];
         if (!line) continue;
-        if (cancellationToken.isCancellationRequested) return items;
+        if (cancellationToken.isCancellationRequested) return await Promise.all(items);
         if (line.length > 20000) {
             continue;
         }
@@ -148,9 +147,9 @@ async function collectEntries(
                         .map((mapper) => {
                             try {
                                 return mapper.map(request.fileName, urlMatch.url, { relativeImageDir });
-                            } catch (e) {}
+                            } catch {}
                         })
-                        .filter((item) => nonNullOrEmpty(item) && nonHttpOnly(item));
+                        .filter((item): item is string => !!item && nonNullOrEmpty(item) && nonHttpOnly(item));
 
                     let absoluteUrlsSet = new Set(absoluteUrls);
 
@@ -163,7 +162,7 @@ async function collectEntries(
                                     urlDetectionPatterns,
                                     request.currentColor,
                                 ) || Promise.resolve(null);
-                            return result.catch((p) => null);
+                            return result.catch(() => null);
                         }),
                     );
                 });
@@ -176,11 +175,11 @@ async function convertToLocalImagePath(
     urlMatch: UrlMatch,
     urlDetectionPatterns: RegExp[] = [],
     currentColor: string,
-): Promise<ImageInfo> {
+): Promise<ImageInfo | null> {
     if (absoluteImagePath) {
         let isDataUri = absoluteImagePath.indexOf('data:image') == 0;
-        let isExtensionSupported: boolean;
-        let isPatternSupported: boolean;
+        let isExtensionSupported = false;
+        let isPatternSupported = false;
 
         if (!isDataUri) {
             const absoluteImageUrl = URI.parse(absoluteImagePath);
@@ -219,4 +218,5 @@ async function convertToLocalImagePath(
             }
         }
     }
+    return null;
 }

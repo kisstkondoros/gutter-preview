@@ -8,7 +8,7 @@ export const siblingRecognizer: ImagePathRecognizer = {
             `(${excludedPathCharactersClause}+[${acceptedExtensions.map((p) => `(\\${p})`).join('|')}])`,
             'ig',
         );
-        let match: RegExpExecArray;
+        let match: RegExpExecArray | null;
         const result = [];
         while ((match = pattern.exec(line))) {
             if (match.length > 0) {

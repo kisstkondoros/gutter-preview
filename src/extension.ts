@@ -27,7 +27,7 @@ import { ImageInfoResponse, GutterPreviewImageRequestType } from './common/proto
 import { imageDecorator } from './decorator';
 import { getConfiguredProperty } from './util/configuration';
 
-const pathCache = {};
+const pathCache: Record<string, { [name: string]: string | string[] }> = {};
 
 const loadPathsFromTSConfig = (
     workspaceFolder: string,
@@ -56,7 +56,7 @@ const loadPathsFromTSConfig = (
                 if (!Array.isArray(mapping)) {
                     mapping = [mapping];
                 }
-                const resolvedMapping = [];
+                const resolvedMapping: string[] = [];
                 mapping.forEach((element: string) => {
                     if (element.endsWith('*')) {
                         element = element.substring(0, element.length - 1);
@@ -94,11 +94,13 @@ export function activate(context: ExtensionContext) {
             storagePath: storageUri.fsPath,
         },
         errorHandler: {
-            error: (error: Error, message: Message | undefined, count: number | undefined) => {
+            error: (_error: Error, message: Message | undefined) => {
                 if (!output) {
                     output = window.createOutputChannel('gutter-preview');
                 }
-                output.appendLine(message.jsonrpc);
+                if (message) {
+                    output.appendLine(message.jsonrpc);
+                }
                 return {
                     handled: true,
                     action: ErrorAction.Continue,
@@ -120,7 +122,7 @@ export function activate(context: ExtensionContext) {
 
     let client = new LanguageClient('gutterpreview parser', serverOptions, clientOptions);
     const started = client.start();
-    started.then((_) => {
+    void started.then(() => {
         context.subscriptions.push({ dispose: () => client.dispose() });
     });
 
@@ -133,7 +135,7 @@ export function activate(context: ExtensionContext) {
 
         const folder = workspace.getWorkspaceFolder(document.uri);
 
-        let workspaceFolder;
+        let workspaceFolder: string | undefined;
         if (folder && folder.uri) {
             workspaceFolder = folder.uri.fsPath;
         }
@@ -185,8 +187,8 @@ export function activate(context: ExtensionContext) {
                     if (!range) continue;
 
                     const pendingDefinitionRequest = commands
-                        .executeCommand('vscode.executeDefinitionProvider', document.uri, position)
-                        .then((definitions: (Location | LocationLink)[]) => {
+                        .executeCommand<(Location | LocationLink)[]>('vscode.executeDefinitionProvider', document.uri, position)
+                        .then((definitions) => {
                             if (token.isCancellationRequested) return Promise.reject();
                             const pendingRequests = definitions.map((definition) => {
                                 if (definition) {
@@ -204,7 +206,9 @@ export function activate(context: ExtensionContext) {
                                     }
                                 }
                             });
-                            return Promise.all(pendingRequests.filter((r) => !!r)).then((responses) => {
+                            return Promise.all(
+                                pendingRequests.filter((r): r is Promise<ImageInfoResponse> => !!r),
+                            ).then((responses) => {
                                 return {
                                     images: responses
                                         .map((response) => response.images)

@@ -33,7 +33,7 @@ export function imageDecorator(
 
     let scanResults: { [uri: string]: ScanResult } = {};
 
-    let throttleIds = {};
+    let throttleIds: Record<string, ReturnType<typeof setTimeout>> = {};
     let throttledScan = (document: vscode.TextDocument, timeout: number = 500) => {
         if (document && document.uri) {
             const lookupKey = document.uri.toString();
@@ -57,11 +57,9 @@ export function imageDecorator(
             ? vscode.Uri.parse(imageInfo.imagePath)
             : vscode.Uri.file(slash(imageInfo.imagePath));
 
-        const underlineEnabled = getConfiguredProperty(
-            editor && editor.document ? editor.document : undefined,
-            'showUnderline',
-            true,
-        );
+        const underlineEnabled = editor && editor.document
+            ? getConfiguredProperty(editor.document, 'showUnderline', true)
+            : true;
 
         var range = client.protocol2CodeConverter.asRange(imageInfo.range);
         decorations.push({
@@ -98,10 +96,10 @@ export function imageDecorator(
     };
 
     let hoverProvider = {
-        provideHover(document: vscode.TextDocument, position: vscode.Position): Thenable<vscode.Hover> {
+        provideHover(document: vscode.TextDocument, position: vscode.Position): Thenable<vscode.Hover> | undefined {
             let maxHeight = getConfiguredProperty(document, 'imagePreviewMaxHeight', -1);
             let maxWidth = getConfiguredProperty(document, 'imagePreviewMaxWidth', -1);
-            let result: Thenable<vscode.Hover> = undefined;
+            let result: Thenable<vscode.Hover> | undefined = undefined;
 
             if (major > 1 || (major == 1 && minor > 7)) {
                 const documentDecorators = getDocumentDecorators(document);
@@ -116,6 +114,7 @@ export function imageDecorator(
 
                 if (matchingDecoratorAndItem && matchingDecoratorAndItem.decoration) {
                     const item = matchingDecoratorAndItem.item;
+                    const decorationRange = matchingDecoratorAndItem.decoration.range;
 
                     let formatPreview = (
                         imagePath: string,
@@ -141,9 +140,9 @@ export function imageDecorator(
                             const browseFileCommandUrl = vscode.Uri.parse(
                                 `command:revealFileInOS?${encodeURIComponent(JSON.stringify(args))}`,
                             );
-                            result += `  \r\n[Reveal in Side Bar](${openFileCommandUrl} "Reveal in Side Bar")`;
+                            result += `  \r\n[Reveal in Side Bar](${openFileCommandUrl.toString()} "Reveal in Side Bar")`;
                             result += `  \r\n`;
-                            result += `  \r\n[Open Containing Folder](${browseFileCommandUrl} "Open Containing Folder")`;
+                            result += `  \r\n[Open Containing Folder](${browseFileCommandUrl.toString()} "Open Containing Folder")`;
                         }
 
                         if (dimensions?.height && dimensions?.width) {
@@ -169,7 +168,7 @@ export function imageDecorator(
                         const contents = new vscode.MarkdownString(result);
                         contents.isTrusted = true;
 
-                        return new vscode.Hover(contents, matchingDecoratorAndItem.decoration.range);
+                        return new vscode.Hover(contents, decorationRange);
                     };
 
                     try {
@@ -186,7 +185,7 @@ export function imageDecorator(
                                 () => formatPreview(item.imagePath),
                             );
                         }
-                    } catch (error) {
+                    } catch {
                         result = Promise.resolve(formatPreview(item.imagePath));
                     }
                 }
