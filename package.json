@@ -100,8 +100,11 @@
   "main": "./dist/extension",
   "scripts": {
     "dev": "tsdown --watch",
-    "build": "tsdown && tsc --noEmit",
-    "vscode:prepublish": "pnpm run build"
+    "check": "oxlint --type-aware --type-check",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "build": "tsdown",
+    "vscode:prepublish": "pnpm run check && pnpm run build"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
@@ -113,7 +116,9 @@
     "image-size": "^2.3.0",
     "json5": "^2.2.3",
     "node-fetch": "^3.3.2",
-    "prettier": "^3.10.3",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
+    "oxlint-tsgolint": "^7.1.2000",
     "regex-parser": "^2.3.2",
     "slash": "^5.1.0",
     "strip-bom": "^5.0.0",
