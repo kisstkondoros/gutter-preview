@@ -1,7 +1,7 @@
 import { ImagePathRecognizer, UrlMatch } from './recognizer';
 
 const pattern: RegExp =
-    /(?:(?:https?|ftp):\/\/|\b(?:[a-z\d]+\.))[^\s()<>]*(?:\((?:[^\s()<>]+|\([^\s()<>]+\))*\)[^\s()<>]*)*(?:\((?:[^\s()<>]+|\([^\s()<>]+\))*\)|[^\s`!()[\]{};:'".,<>?«»“”‘’])?/gi;
+    /(?:(?:https?|ftp):\/\/|\b(?:[a-z\d]+\.))[^\s()<>'"`]*(?:\((?:[^\s()<>'"`]+|\([^\s()<>'"`]+\))*\)[^\s()<>'"`]*)*(?:\((?:[^\s()<>'"`]+|\([^\s()<>'"`]+\))*\)|[^\s`!()[\]{};:'".,<>?«»“”‘’])/gi;
 
 export const linkRecognizer: ImagePathRecognizer = {
     recognize: (lineIndex: number, line: string): UrlMatch[] => {
