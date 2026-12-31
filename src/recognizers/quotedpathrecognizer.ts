@@ -1,27 +1,16 @@
 import { ImagePathRecognizer, UrlMatch } from './recognizer';
 import { acceptedExtensions } from '../util/acceptedExtensions';
 
-const extensionAlternation = `(?:${acceptedExtensions
-    .map((ext) => ext.replace('.', '\\.'))
-    .join('|')})`;
+const extensionAlternation = `(?:${acceptedExtensions.map((ext) => ext.replace('.', '\\.')).join('|')})`;
 
 const buildHtmlAttrPattern = () =>
-    new RegExp(
-        String.raw`\b(?:src|href)\s*=\s*(["'])([^"']*?${extensionAlternation}(?:\?[^"']*)?)\1`,
-        'ig',
-    );
+    new RegExp(String.raw`\b(?:src|href)\s*=\s*(["'])([^"']*?${extensionAlternation}(?:\?[^"']*)?)\1`, 'ig');
 
 const buildCssUrlPattern = () =>
-    new RegExp(
-        String.raw`url\(\s*(["']?)([^"')]*?${extensionAlternation}(?:\?[^"')]*?)?)\1\s*\)`,
-        'ig',
-    );
+    new RegExp(String.raw`url\(\s*(["']?)([^"')]*?${extensionAlternation}(?:\?[^"')]*?)?)\1\s*\)`, 'ig');
 
 const buildGenericQuotedPattern = () =>
-    new RegExp(
-        String.raw`(["'])([^"']*?${extensionAlternation}(?:\?[^"']*)?)\1`,
-        'ig',
-    );
+    new RegExp(String.raw`(["'])([^"']*?${extensionAlternation}(?:\?[^"']*)?)\1`, 'ig');
 
 export const quotedPathRecognizer: ImagePathRecognizer = {
     recognize: (lineIndex: number, line: string): UrlMatch[] => {
@@ -50,5 +39,3 @@ export const quotedPathRecognizer: ImagePathRecognizer = {
         return results;
     },
 };
-
-
