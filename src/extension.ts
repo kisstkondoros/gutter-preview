@@ -41,13 +41,13 @@ const loadPathsFromTSConfig = (
 
     if (configResult.resultType == 'success') {
         const tsConfigPaths = configResult.paths || {};
-        const baseUrl: string = path.relative(workspaceFolder, configResult.absoluteBaseUrl);
+        const baseUrl: string = path.resolve(workspaceFolder, configResult.absoluteBaseUrl);
         Object.keys(tsConfigPaths).forEach((alias) => {
             let mapping = tsConfigPaths[alias];
             const lastIndexOfSlash = alias.lastIndexOf('/');
             let aliasWithoutWildcard = alias;
             if (lastIndexOfSlash > 0) {
-                aliasWithoutWildcard = alias.substr(0, lastIndexOfSlash);
+                aliasWithoutWildcard = alias.substring(0, lastIndexOfSlash);
             }
             if (aliasWithoutWildcard == '*') {
                 aliasWithoutWildcard = '';
@@ -61,7 +61,7 @@ const loadPathsFromTSConfig = (
                     if (element.endsWith('*')) {
                         element = element.substring(0, element.length - 1);
                     }
-                    resolvedMapping.push(path.join(baseUrl, element).replace(/\\/g, '/'));
+                    resolvedMapping.push(path.resolve(baseUrl, element).replace(/\\/g, '/'));
                 });
                 paths[aliasWithoutWildcard] = resolvedMapping;
             }
