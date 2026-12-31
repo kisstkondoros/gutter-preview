@@ -26,7 +26,8 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "build": "tsdown",
-    "vscode:prepublish": "pnpm run check && pnpm run build"
+    "vscode:prepublish": "pnpm run check && pnpm run build",
+    "vsce:publish": "vsce publish --no-dependencies"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
