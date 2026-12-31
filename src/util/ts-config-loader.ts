@@ -23,7 +23,6 @@ export interface ConfigLoaderParams {
 export interface ConfigLoaderSuccessResult {
     resultType: 'success';
     configFileAbsolutePath: string;
-    baseUrl?: string;
     absoluteBaseUrl: string;
     paths: { [key: string]: Array<string> };
     mainFields?: (string | string[])[];
@@ -57,10 +56,12 @@ export function configLoader({ cwd }: ConfigLoaderParams): ConfigLoaderResult {
     return {
         resultType: 'success',
         configFileAbsolutePath: loadResult.tsConfigPath,
-        baseUrl: loadResult.baseUrl,
-        absoluteBaseUrl: path.resolve(path.dirname(loadResult.tsConfigPath), loadResult.baseUrl || ''),
+        absoluteBaseUrl: path.resolve(
+            path.dirname(loadResult.tsConfigPath),
+            loadResult.rootDir ?? loadResult.baseUrl ?? '',
+        ),
         paths: loadResult.paths || {},
-        addMatchAll: loadResult.baseUrl !== undefined,
+        addMatchAll: loadResult.baseUrl !== undefined || loadResult.rootDir !== undefined,
     };
 }
 
@@ -71,6 +72,7 @@ export interface Tsconfig {
     extends?: string | string[];
     compilerOptions?: {
         baseUrl?: string;
+        rootDir?: string;
         paths?: { [key: string]: Array<string> };
         strict?: boolean;
     };
@@ -79,6 +81,7 @@ export interface Tsconfig {
 export interface TsConfigLoaderResult {
     tsConfigPath: string | undefined;
     baseUrl: string | undefined;
+    rootDir: string | undefined;
     paths: { [key: string]: Array<string> } | undefined;
 }
 
@@ -98,6 +101,7 @@ function loadSync(cwd: string): TsConfigLoaderResult {
         return {
             tsConfigPath: undefined,
             baseUrl: undefined,
+            rootDir: undefined,
             paths: undefined,
         };
     }
@@ -106,6 +110,7 @@ function loadSync(cwd: string): TsConfigLoaderResult {
     return {
         tsConfigPath: configPath,
         baseUrl: config && config.compilerOptions && config.compilerOptions.baseUrl,
+        rootDir: config && config.compilerOptions && config.compilerOptions.rootDir,
         paths: config && config.compilerOptions && config.compilerOptions.paths,
     };
 }
