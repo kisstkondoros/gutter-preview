@@ -273,7 +273,7 @@ export function imageDecorator(
         vscode.window.onDidChangeTextEditorVisibleRanges((event) => {
             if (event && event.textEditor && event.textEditor.document) {
                 const document = event.textEditor.document;
-                throttledScan(document, 50);
+                throttledScan(document, 150);
             }
         }),
     );
