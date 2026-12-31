@@ -5,28 +5,17 @@
   "tasks": [
     {
       "type": "npm",
-      "script": "webpack-dev",
+      "script": "dev",
       "isBackground": true,
       "group": {
         "kind": "build",
         "isDefault": true
       },
+      "problemMatcher": [],
       "presentation": {
-        "reveal": "never",
-        "panel": "dedicated"
-      },
-      "problemMatcher": ["$tsc-watch"]
-    },
-    {
-      "type": "npm",
-      "script": "webpack",
-      "isBackground": false,
-      "group": "build",
-      "presentation": {
-        "reveal": "never",
-        "panel": "dedicated"
-      },
-      "problemMatcher": ["$tsc"]
+        "panel": "dedicated",
+        "reveal": "never"
+      }
     }
   ]
 }
