@@ -101,7 +101,10 @@ export const ImageCache = {
             return existing;
         } else {
             try {
-                const absoluteImageUrl = URI.parse(absoluteImagePath);
+                const absoluteImageUrl =
+                    absoluteImagePath.startsWith('http://') || absoluteImagePath.startsWith('https://')
+                        ? URI.parse(absoluteImagePath)
+                        : URI.file(absoluteImagePath);
                 if (!fs.existsSync(storagePath)) {
                     fs.mkdirSync(storagePath);
                 }

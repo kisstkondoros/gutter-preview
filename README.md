@@ -14,6 +14,9 @@ Shows image preview in the gutter and on hover
 
 ### Change Log
 
+- 0.34.0
+    - Update changelog
+    - Support "+" in file paths
 - 0.33.1
     - Fix markedLinkRecognizer to deal with encoded paths (spaces)
 - 0.33.0

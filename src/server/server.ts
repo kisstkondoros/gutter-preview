@@ -182,7 +182,10 @@ async function convertToLocalImagePath(
         let isPatternSupported = false;
 
         if (!isDataUri) {
-            const absoluteImageUrl = URI.parse(absoluteImagePath);
+            const absoluteImageUrl =
+                absoluteImagePath.startsWith('http://') || absoluteImagePath.startsWith('https://')
+                    ? URI.parse(absoluteImagePath)
+                    : URI.file(absoluteImagePath);
             if (absoluteImageUrl && absoluteImageUrl.path) {
                 let absolutePath = path.parse(absoluteImageUrl.path);
                 isExtensionSupported = acceptedExtensions.some(
