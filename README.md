@@ -14,6 +14,8 @@ Shows image preview in the gutter and on hover
 
 ### Change Log
 
+- 0.35.0
+    - Fix recognition for images that have space in name (contribution by @fataler)
 - 0.34.2
     - Fix link detection in linkRecognizer
 - 0.34.1
