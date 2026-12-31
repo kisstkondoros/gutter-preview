@@ -4,7 +4,7 @@ const pathPrefix = '(\\.\\.?|\\~)';
 const pathSeparatorClause = '\\/';
 // '":; are allowed in paths but they are often separators so ignore them
 // Also disallow \\ to prevent a catastropic backtracking case #24798
-const excludedPathCharactersClause = '[^\\0\\s!$`&*()\\[\\]\'":;\\\\]';
+const excludedPathCharactersClause = '[^\\0\\/\\s!$`&*()\\[\\]\'":;\\\\]';
 /** A regex that matches paths in the form /foo, ~/foo, ./foo, ../foo, foo/bar */
 const unixLocalLinkClause =
     '((' +
@@ -45,20 +45,12 @@ import { ImagePathRecognizer } from './recognizer';
 
 export const localLinkRecognizer: ImagePathRecognizer = {
     recognize: (lineIndex: number, line: string) => {
-        let match: RegExpExecArray;
+        let match: RegExpExecArray | null;
         const result = [];
-        while ((match = _unixLinkPattern.exec(line))) {
-            if (match.length > 1) {
-                const imagePath = match[1];
-                result.push({
-                    url: imagePath,
-                    lineIndex,
-                    start: match.index,
-                    end: match.index + imagePath.length,
-                });
-            }
-        }
-        while ((match = _winLocalLinkPattern.exec(line))) {
+        const isWindows = process.platform == 'win32';
+        const pattern = isWindows ? _winLocalLinkPattern : _unixLinkPattern;
+
+        while ((match = pattern.exec(line))) {
             if (match.length > 1) {
                 const imagePath = match[1];
                 result.push({

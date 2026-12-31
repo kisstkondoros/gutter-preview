@@ -13,7 +13,9 @@ vsc-extension-quickstart.md
 testfiles
 node_modules
 .devcontainer
-webpack.config.js
+tsdown.config.mts
+.oxfmtrc.json
+.oxlintrc.json
 !images
 !dist/extension.js
 !dist/server.js

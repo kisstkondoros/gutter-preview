@@ -1,17 +1,17 @@
 import * as path from 'path';
-import * as fs from 'fs';
 
 import { AbsoluteUrlMapper } from './mapper';
 import { ImageCache } from '../util/imagecache';
+import { isFile } from '../util/fileutil';
 
 class RelativeToWorkspaceRootFileUrlMapper implements AbsoluteUrlMapper {
     private additionalSourceFolders: string[] = [];
-    private workspaceFolder: string;
-    private paths: { [alias: string]: string | string[] };
-    private aliases: string[];
+    private workspaceFolder: string = '';
+    private paths: { [alias: string]: string | string[] } = {};
+    private aliases: string[] = [];
 
-    map(fileName: string, imagePath: string) {
-        let absoluteImagePath: string;
+    map(_fileName: string, imagePath: string) {
+        let absoluteImagePath: string | undefined;
 
         if (this.workspaceFolder) {
             let rootPath = path.normalize(this.workspaceFolder);
@@ -43,18 +43,19 @@ class RelativeToWorkspaceRootFileUrlMapper implements AbsoluteUrlMapper {
                 for (let index = 0; index < pathsToTest.length; index++) {
                     const testPath = pathsToTest[index];
                     let testImagePath = path.join(rootPath, testPath);
-                    if (ImageCache.has(testImagePath) || fs.existsSync(testImagePath)) {
+                    if (ImageCache.has(testImagePath) || isFile(testImagePath)) {
                         absoluteImagePath = testImagePath;
+                        break;
                     } else if (this.additionalSourceFolders.length > 0) {
                         for (let i = 0; i < this.additionalSourceFolders.length; i++) {
                             const additionalSourceFolder = this.additionalSourceFolders[i];
-                            let testImagePath;
+                            let testImagePath: string;
                             if (path.isAbsolute(additionalSourceFolder)) {
                                 testImagePath = path.join(additionalSourceFolder, testPath);
                             } else {
                                 testImagePath = path.join(rootPath, additionalSourceFolder, testPath);
                             }
-                            if (ImageCache.has(testImagePath) || fs.existsSync(testImagePath)) {
+                            if (ImageCache.has(testImagePath) || isFile(testImagePath)) {
                                 absoluteImagePath = testImagePath;
                                 break;
                             }
@@ -66,8 +67,12 @@ class RelativeToWorkspaceRootFileUrlMapper implements AbsoluteUrlMapper {
         return absoluteImagePath;
     }
 
-    refreshConfig(workspaceFolder: string, sourcefolders: string[], paths: { [alias: string]: string | string[] }) {
-        this.workspaceFolder = workspaceFolder;
+    refreshConfig(
+        workspaceFolder: string | undefined,
+        sourcefolders: string[],
+        paths: { [alias: string]: string | string[] },
+    ) {
+        this.workspaceFolder = workspaceFolder ?? '';
         this.additionalSourceFolders = sourcefolders;
         this.paths = paths;
         this.aliases = Object.keys(paths);

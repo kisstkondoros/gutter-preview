@@ -1,19 +1,71 @@
 import { URI } from 'vscode-uri';
 import * as tmp from 'tmp';
-import fetch from 'node-fetch';
-import * as path from 'path';
-import * as url from 'url';
-import * as fs from 'fs';
+import * as path from 'node:path';
+import * as fs from 'node:fs';
+import { Transform } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+
 import { copyFile } from './fileutil';
 import { replaceCurrentColorInFileContent } from './currentColorHelper';
+import type { FSWatcher } from 'node:fs';
 
 tmp.setGracefulCleanup();
 
-let imageCache: Map<String, Thenable<string>> = new Map();
+type StoredImage = { imagePath: string; dispose: VoidFunction };
+
+let imageCache: Map<string, Thenable<StoredImage>> = new Map();
 let currentColor: string;
 let storagePath: string;
+
+async function downloadImage(absoluteImagePath: string, filePath: string) {
+    const MAX_SIZE = 20 * 1024 * 1024; // 20 MB
+    const controller = new AbortController();
+
+    const resp = await fetch(new URL(absoluteImagePath).toString(), {
+        signal: controller.signal,
+    });
+
+    if (!resp.ok) {
+        throw new Error(resp.statusText || `HTTP error ${resp.status}`);
+    }
+
+    if (!resp.body) {
+        throw new Error('Response body is empty');
+    }
+
+    // Fast-fail if Content-Length header already exceeds 20 MB
+    const contentLength = resp.headers.get('content-length');
+    if (contentLength && Number(contentLength) > MAX_SIZE) {
+        controller.abort();
+        throw new Error(`Image size (${contentLength} bytes) exceeds 20 MB limit`);
+    }
+
+    // Track downloaded bytes and abort if limit is crossed mid-stream
+    let downloadedBytes = 0;
+    const sizeLimiter = new Transform({
+        transform(chunk, _encoding, callback) {
+            downloadedBytes += chunk.length;
+            if (downloadedBytes > MAX_SIZE) {
+                controller.abort();
+                callback(new Error('Response exceeded 20 MB limit'));
+                return;
+            }
+            callback(null, chunk);
+        },
+    });
+
+    try {
+        await pipeline(resp.body, sizeLimiter, fs.createWriteStream(filePath));
+        return filePath;
+    } catch (err) {
+        // Clean up partially written file if the download aborts or fails
+        await fs.promises.rm(filePath, { force: true });
+        throw err;
+    }
+}
+
 export const ImageCache = {
-    configure: (clientStoragePath) => {
+    configure: (clientStoragePath: string) => {
         storagePath = clientStoragePath;
     },
     setCurrentColor: (color: string) => {
@@ -23,10 +75,16 @@ export const ImageCache = {
         }
     },
     delete: (key: string) => {
-        imageCache.get(key).then((tmpFile) => fs.unlink(tmpFile, () => { }));
+        const image = imageCache.get(key);
+        if (image) {
+            void image.then((image) => {
+                image.dispose();
+                fs.unlink(image.imagePath, () => {});
+            });
+        }
         imageCache.delete(key);
     },
-    set: (key: string, value: Thenable<string>) => {
+    set: (key: string, value: Thenable<StoredImage>) => {
         imageCache.delete(key);
         imageCache.set(key, value);
     },
@@ -36,10 +94,11 @@ export const ImageCache = {
     has: (key: string) => {
         return imageCache.has(key);
     },
-    store: (absoluteImagePath: string): Thenable<string> => {
+    store: (absoluteImagePath: string): Thenable<StoredImage> => {
         const currentColorForClojure: string = currentColor;
-        if (ImageCache.has(absoluteImagePath)) {
-            return ImageCache.get(absoluteImagePath);
+        const existing = ImageCache.get(absoluteImagePath);
+        if (existing) {
+            return existing;
         } else {
             try {
                 const absoluteImageUrl =
@@ -54,44 +113,48 @@ export const ImageCache = {
                     postfix: absoluteImageUrl.path ? path.parse(absoluteImageUrl.path).ext : '.png',
                 });
                 const filePath = tempFile.name;
-                const promise = new Promise<string>((resolve, reject) => {
+                const promise = new Promise<StoredImage>((resolve, reject) => {
                     if (absoluteImageUrl.scheme && absoluteImageUrl.scheme.startsWith('http')) {
-                        fetch(new url.URL(absoluteImagePath).toString(), {
-                            size: 20 * 1024 * 1024, // 20 MB
-                        })
-                            .then((resp) => {
-                                if (!resp.ok) {
-                                    reject(resp.statusText);
-                                    return;
-                                }
-                                const dest = fs.createWriteStream(filePath);
-                                resp.body.pipe(dest);
-                                resp.body.on('error', (err) => {
-                                    reject(err);
-                                });
-                                dest.on('finish', function () {
-                                    resolve(filePath);
-                                });
-                            })
-                            .catch((err) => reject(err));
-                    } else {
                         try {
-                            const handle = fs.watch(absoluteImagePath, function fileChangeListener() {
-                                handle.close();
-                                fs.unlink(filePath, () => { });
+                            const download = downloadImage(absoluteImagePath, filePath);
+                            resolve(
+                                download.then((imagePath) => {
+                                    return {
+                                        dispose: () => {},
+                                        imagePath,
+                                    };
+                                }),
+                            );
+                        } catch (error) {
+                            reject(error);
+                        }
+                    } else {
+                        let handle: FSWatcher | null = null;
+                        try {
+                            handle = fs.watch(absoluteImagePath, function fileChangeListener() {
+                                handle?.close();
+                                fs.unlink(filePath, () => {});
                                 ImageCache.delete(absoluteImagePath);
                             });
-                        } catch (e) { }
+                        } catch {}
                         copyFile(absoluteImagePath, filePath, (err) => {
                             if (!err) {
-                                resolve(filePath);
+                                resolve({
+                                    imagePath: filePath,
+                                    dispose: () => {
+                                        handle?.close();
+                                    },
+                                });
                             } else {
                                 reject(err);
                             }
                         });
                     }
                 });
-                const injected = promise.then((p) => replaceCurrentColorInFileContent(p, currentColorForClojure));
+                const injected = promise.then(async (p) => {
+                    await replaceCurrentColorInFileContent(p.imagePath, currentColorForClojure);
+                    return p;
+                });
                 ImageCache.set(absoluteImagePath, injected);
                 return injected;
             } catch (error) {
@@ -102,7 +165,10 @@ export const ImageCache = {
 
     cleanup: () => {
         imageCache.forEach((value) => {
-            value.then((tmpFile) => fs.unlink(tmpFile, () => { }));
+            value.then((image) => {
+                image.dispose();
+                fs.unlink(image.imagePath, () => {});
+            });
         });
         imageCache.clear();
     },

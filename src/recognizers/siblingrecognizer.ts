@@ -1,14 +1,13 @@
 import { ImagePathRecognizer, UrlMatch } from './recognizer';
 import { acceptedExtensions } from '../util/acceptedExtensions';
 
+const validChar = '[^\\0\\s!$`&*()\\[\\]+\'":;\\\\]';
+const extGroup = acceptedExtensions.map((ext) => `\\${ext}`).join('|');
+const pattern = new RegExp(`(${validChar}+(?:${extGroup}))`, 'ig');
+
 export const siblingRecognizer: ImagePathRecognizer = {
     recognize: (lineIndex: number, line: string): UrlMatch[] => {
-        const excludedPathCharactersClause = '[^\\0\\s!$`&*()\\[\\]+\'":;\\\\]';
-        let pattern: RegExp = new RegExp(
-            `(${excludedPathCharactersClause}+[${acceptedExtensions.map((p) => `(\\${p})`).join('|')}])`,
-            'ig',
-        );
-        let match: RegExpExecArray;
+        let match: RegExpExecArray | null;
         const result = [];
         while ((match = pattern.exec(line))) {
             if (match.length > 0) {

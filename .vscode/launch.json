@@ -9,6 +9,12 @@
       "runtimeExecutable": "${execPath}",
       "args": ["--extensionDevelopmentPath=${workspaceRoot}", "${workspaceFolder}/testfiles"],
       "sourceMaps": true,
+      "outFiles": ["${workspaceRoot}/dist/**/*.js", "${workspaceRoot}/dist/**/*.js.map"],
+      "autoAttachChildProcesses": true,
+      "preLaunchTask": {
+        "type": "npm",
+        "script": "dev"
+      }
     },
     {
       "name": "Attach to Server",
@@ -16,7 +22,7 @@
       "request": "attach",
       "port": 6099,
       "sourceMaps": true,
-      "address": "localhost",
+      "address": "localhost"
     }
   ]
 }

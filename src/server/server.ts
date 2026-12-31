@@ -38,7 +38,7 @@ connection.onInitialize((parameters): InitializeResult => {
     ImageCache.configure(parameters.initializationOptions.storagePath);
     return {
         capabilities: {
-            textDocumentSync: TextDocumentSyncKind.Full,
+            textDocumentSync: TextDocumentSyncKind.Incremental,
         },
     };
 });
@@ -49,16 +49,15 @@ connection.onRequest(
         try {
             let document = documents.get(request.uri);
             if (document) {
-                const cancellation = new Promise<ImageInfo[]>((res, rej) => {
+                const cancellation = new Promise<(ImageInfo | null)[]>((res) => {
                     cancellationToken.onCancellationRequested(() => {
                         res([]);
                     });
                 });
                 return Promise.race([collectEntries(document, request, cancellationToken), cancellation])
-                    .then((values) => values.filter((p) => !!p))
-                    .then((entries) => {
+                    .then((values): ImageInfoResponse => {
                         return {
-                            images: entries.filter((p) => !!p),
+                            images: values.filter((p): p is ImageInfo => !!p),
                         };
                     })
                     .catch((e) => {
@@ -89,8 +88,8 @@ async function collectEntries(
     document: TextDocument,
     request: ImageInfoRequest,
     cancellationToken: CancellationToken,
-): Promise<ImageInfo[]> {
-    let items = [];
+): Promise<(ImageInfo | null)[]> {
+    let items: Promise<ImageInfo | null>[] = [];
     ImageCache.setCurrentColor(request.currentColor);
     absoluteUrlMappers.forEach((absoluteUrlMapper) =>
         absoluteUrlMapper.refreshConfig(request.workspaceFolder, request.additionalSourcefolders, request.paths),
@@ -105,16 +104,16 @@ async function collectEntries(
         .map((pattern: string) => {
             try {
                 return RegexParser(pattern);
-            } catch { } // Illegal regular expression strings are ignored.
+            } catch {} // Illegal regular expression strings are ignored.
         })
         .filter((p: RegExp | undefined) => !!p);
 
-    const lines = document.getText().split(/\r\n|\r|\n/);
     let relativeImageDir = '';
     for (const lineIndex of request.visibleLines) {
-        var line = lines[lineIndex];
+        const lineRange = document.getLineRange(lineIndex);
+        var line = document.getText(lineRange);
         if (!line) continue;
-        if (cancellationToken.isCancellationRequested) return items;
+        if (cancellationToken.isCancellationRequested) return await Promise.all(items);
         if (line.length > 20000) {
             continue;
         }
@@ -148,9 +147,9 @@ async function collectEntries(
                         .map((mapper) => {
                             try {
                                 return mapper.map(request.fileName, urlMatch.url, { relativeImageDir });
-                            } catch (e) { }
+                            } catch {}
                         })
-                        .filter((item) => nonNullOrEmpty(item) && nonHttpOnly(item));
+                        .filter((item): item is string => !!item && nonNullOrEmpty(item) && nonHttpOnly(item));
 
                     let absoluteUrlsSet = new Set(absoluteUrls);
 
@@ -163,7 +162,7 @@ async function collectEntries(
                                     urlDetectionPatterns,
                                     request.currentColor,
                                 ) || Promise.resolve(null);
-                            return result.catch((p) => null);
+                            return result.catch(() => null);
                         }),
                     );
                 });
@@ -176,11 +175,11 @@ async function convertToLocalImagePath(
     urlMatch: UrlMatch,
     urlDetectionPatterns: RegExp[] = [],
     currentColor: string,
-): Promise<ImageInfo> {
+): Promise<ImageInfo | null> {
     if (absoluteImagePath) {
         let isDataUri = absoluteImagePath.indexOf('data:image') == 0;
-        let isExtensionSupported: boolean;
-        let isPatternSupported: boolean;
+        let isExtensionSupported = false;
+        let isPatternSupported = false;
 
         if (!isDataUri) {
             const absoluteImageUrl =
@@ -212,14 +211,15 @@ async function convertToLocalImagePath(
                     range,
                 });
             } else {
-                return ImageCache.store(absoluteImagePath).then((imagePath) => {
+                return ImageCache.store(absoluteImagePath).then((image) => {
                     return {
                         originalImagePath: absoluteImagePath,
-                        imagePath,
+                        imagePath: image.imagePath,
                         range,
                     };
                 });
             }
         }
     }
+    return null;
 }

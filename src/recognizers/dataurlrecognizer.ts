@@ -1,48 +1,33 @@
 import { ImagePathRecognizer, UrlMatch } from './recognizer';
 
-const collectMatchesForPattern = (pattern: RegExp, lineIndex: number, line: string): UrlMatch[] => {
-    let match: RegExpExecArray;
+const DATA_URL_REGEX = /(?:url\(\s*)?(['"`])(data:image.*?)\1/gi;
 
-    let escapeURIContent = (content: string) => {
-        if (content.indexOf(' ') > 0 || content.indexOf('"') || content.indexOf("'") > 0) {
-            return (
-                content.substring(0, content.indexOf(',') + 1) +
-                encodeURIComponent(content.substring(content.indexOf(',') + 1))
-            );
-        } else {
-            return content;
-        }
-    };
-
-    const result = [];
-    while ((match = pattern.exec(line))) {
-        if (match.length > 1) {
-            const imagePath = match[1];
-            result.push({
-                url: escapeURIContent(imagePath),
-                lineIndex,
-                start: match.index,
-                end: match.index + imagePath.length,
-            });
-        }
+const escapeURIContent = (content: string): string => {
+    const commaIndex = content.indexOf(',');
+    if (commaIndex === -1 || !/[\s"']/.test(content)) {
+        return content;
     }
-    return result;
+    return content.slice(0, commaIndex + 1) + encodeURIComponent(content.slice(commaIndex + 1));
 };
 
 export const dataUrlRecognizer: ImagePathRecognizer = {
     recognize: (lineIndex: number, line: string): UrlMatch[] => {
-        const urlPrefixLength = "url('".length;
-        let results: UrlMatch[] = [];
+        if (!line.includes('data:image')) {
+            return [];
+        }
 
-        results.push(...collectMatchesForPattern(/url\(\'(data:image.*)\'\)/gim, lineIndex, line));
-        results.push(...collectMatchesForPattern(/url\(\"(data:image.*)\"\)/gim, lineIndex, line));
+        const results: UrlMatch[] = [];
+        for (const match of line.matchAll(DATA_URL_REGEX)) {
+            const [fullMatch, , imagePath] = match;
+            // Closing quote is the last char of fullMatch, so imagePath ends at fullMatch.length - 1
+            const start = (match.index ?? 0) + fullMatch.length - 1 - imagePath.length;
 
-        results = results.map((p) => ({ ...p, start: p.start + urlPrefixLength, end: p.end + urlPrefixLength }));
-
-        if (results.length == 0) {
-            results.push(...collectMatchesForPattern(/\'(data:image[^']*)\'/gim, lineIndex, line));
-            results.push(...collectMatchesForPattern(/\"(data:image[^"]*)\"/gim, lineIndex, line));
-            results.push(...collectMatchesForPattern(/\`(data:image[^`]*)\`/gim, lineIndex, line));
+            results.push({
+                url: escapeURIContent(imagePath),
+                lineIndex,
+                start,
+                end: start + imagePath.length,
+            });
         }
 
         return results;

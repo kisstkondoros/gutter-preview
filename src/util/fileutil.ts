@@ -19,12 +19,12 @@ export function copyFile(source: string, target: string, cb: (err?: any) => void
     wr.on('error', function (err) {
         done(err);
     });
-    wr.on('close', function (ex) {
+    wr.on('close', function () {
         done();
     });
     rd.pipe(wr);
 
-    function done(err?) {
+    function done(err?: unknown) {
         if (!cbCalled) {
             cb(err);
             cbCalled = true;
@@ -34,7 +34,7 @@ export function copyFile(source: string, target: string, cb: (err?: any) => void
 
 export function getFilesize(source: string): Promise<string> {
     return new Promise((resolve, reject) => {
-        fs.stat(source, async (err, info) => {
+        fs.stat(source, (err, info) => {
             if (err) {
                 return reject(err);
             }
@@ -51,3 +51,7 @@ export function isLocalFile(source: string): boolean {
 export function isUrlEncodedFile(path: string): boolean {
     return path.startsWith('data:image');
 }
+
+export const isFile = (filePath: string): boolean => {
+    return fs.statSync(filePath, { throwIfNoEntry: false })?.isFile() ?? false;
+};
