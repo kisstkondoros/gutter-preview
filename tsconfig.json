@@ -6,7 +6,6 @@
     "outDir": "out",
     "sourceMap": true,
     "rootDir": "src",
-    "esModuleInterop": true,
     "strict": true,
     "skipLibCheck": true,
     "types": ["node"]
