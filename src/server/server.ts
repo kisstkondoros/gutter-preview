@@ -38,7 +38,7 @@ connection.onInitialize((parameters): InitializeResult => {
     ImageCache.configure(parameters.initializationOptions.storagePath);
     return {
         capabilities: {
-            textDocumentSync: TextDocumentSyncKind.Full,
+            textDocumentSync: TextDocumentSyncKind.Incremental,
         },
     };
 });
