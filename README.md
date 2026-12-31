@@ -14,6 +14,8 @@ Shows image preview in the gutter and on hover
 
 ### Change Log
 
+- 0.33.1
+    - Fix markedLinkRecognizer to deal with encoded paths (spaces)
 - 0.33.0
     - Update changelog
     - Optimized fs operations
