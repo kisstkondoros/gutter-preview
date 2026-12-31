@@ -208,10 +208,10 @@ async function convertToLocalImagePath(
                     range,
                 });
             } else {
-                return ImageCache.store(absoluteImagePath).then((imagePath) => {
+                return ImageCache.store(absoluteImagePath).then((image) => {
                     return {
                         originalImagePath: absoluteImagePath,
-                        imagePath,
+                        imagePath: image.imagePath,
                         range,
                     };
                 });

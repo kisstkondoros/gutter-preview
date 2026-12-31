@@ -7,10 +7,13 @@ import { pipeline } from 'node:stream/promises';
 
 import { copyFile } from './fileutil';
 import { replaceCurrentColorInFileContent } from './currentColorHelper';
+import type { FSWatcher } from 'node:fs';
 
 tmp.setGracefulCleanup();
 
-let imageCache: Map<string, Thenable<string>> = new Map();
+type StoredImage = { imagePath: string; dispose: VoidFunction };
+
+let imageCache: Map<string, Thenable<StoredImage>> = new Map();
 let currentColor: string;
 let storagePath: string;
 
@@ -72,10 +75,16 @@ export const ImageCache = {
         }
     },
     delete: (key: string) => {
-        void imageCache.get(key)?.then((tmpFile) => fs.unlink(tmpFile, () => {}));
+        const image = imageCache.get(key);
+        if (image) {
+            void image.then((image) => {
+                image.dispose();
+                fs.unlink(image.imagePath, () => {});
+            });
+        }
         imageCache.delete(key);
     },
-    set: (key: string, value: Thenable<string>) => {
+    set: (key: string, value: Thenable<StoredImage>) => {
         imageCache.delete(key);
         imageCache.set(key, value);
     },
@@ -85,7 +94,7 @@ export const ImageCache = {
     has: (key: string) => {
         return imageCache.has(key);
     },
-    store: (absoluteImagePath: string): Thenable<string> => {
+    store: (absoluteImagePath: string): Thenable<StoredImage> => {
         const currentColorForClojure: string = currentColor;
         const existing = ImageCache.get(absoluteImagePath);
         if (existing) {
@@ -101,32 +110,48 @@ export const ImageCache = {
                     postfix: absoluteImageUrl.path ? path.parse(absoluteImageUrl.path).ext : '.png',
                 });
                 const filePath = tempFile.name;
-                const promise = new Promise<string>((resolve, reject) => {
+                const promise = new Promise<StoredImage>((resolve, reject) => {
                     if (absoluteImageUrl.scheme && absoluteImageUrl.scheme.startsWith('http')) {
                         try {
                             const download = downloadImage(absoluteImagePath, filePath);
-                            resolve(download);
+                            resolve(
+                                download.then((imagePath) => {
+                                    return {
+                                        dispose: () => {},
+                                        imagePath,
+                                    };
+                                }),
+                            );
                         } catch (error) {
                             reject(error);
                         }
                     } else {
+                        let handle: FSWatcher | null = null;
                         try {
-                            const handle = fs.watch(absoluteImagePath, function fileChangeListener() {
-                                handle.close();
+                            handle = fs.watch(absoluteImagePath, function fileChangeListener() {
+                                handle?.close();
                                 fs.unlink(filePath, () => {});
                                 ImageCache.delete(absoluteImagePath);
                             });
                         } catch {}
                         copyFile(absoluteImagePath, filePath, (err) => {
                             if (!err) {
-                                resolve(filePath);
+                                resolve({
+                                    imagePath: filePath,
+                                    dispose: () => {
+                                        handle?.close();
+                                    },
+                                });
                             } else {
                                 reject(err);
                             }
                         });
                     }
                 });
-                const injected = promise.then((p) => replaceCurrentColorInFileContent(p, currentColorForClojure));
+                const injected = promise.then(async (p) => {
+                    await replaceCurrentColorInFileContent(p.imagePath, currentColorForClojure);
+                    return p;
+                });
                 ImageCache.set(absoluteImagePath, injected);
                 return injected;
             } catch (error) {
@@ -137,7 +162,10 @@ export const ImageCache = {
 
     cleanup: () => {
         imageCache.forEach((value) => {
-            value.then((tmpFile) => fs.unlink(tmpFile, () => {}));
+            value.then((image) => {
+                image.dispose();
+                fs.unlink(image.imagePath, () => {});
+            });
         });
         imageCache.clear();
     },

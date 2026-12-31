@@ -34,8 +34,8 @@ export function replaceCurrentColorInDataURI(uri: string, currentColor: string) 
     return uri;
 }
 
-export function replaceCurrentColorInFileContent(path: string, currentColor: string) {
-    return new Promise<string>((res, rej) => {
+export function replaceCurrentColorInFileContent(path: string, currentColor: string): Promise<void> {
+    return new Promise<void>((res, rej) => {
         if (path.endsWith('.svg') && currentColor && currentColor != '') {
             const read = promisify(fs.readFile);
             const write = promisify(fs.writeFile);
@@ -48,10 +48,10 @@ export function replaceCurrentColorInFileContent(path: string, currentColor: str
                 .then((data) => {
                     return write(path, data);
                 })
-                .then(() => res(path))
+                .then(() => res())
                 .catch((err) => rej(err));
         } else {
-            res(path);
+            res();
         }
     });
 }
