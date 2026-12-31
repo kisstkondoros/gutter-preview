@@ -126,6 +126,6 @@
   ],
   "icon": "images/logo.png",
   "engines": {
-    "vscode": "^1.88.1"
+    "vscode": "^1.150.0"
   }
 }
