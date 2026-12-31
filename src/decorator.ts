@@ -213,12 +213,12 @@ export function imageDecorator(
         const editors = findEditorsForDocument(document);
         if (editors.length > 0) {
             const showImagePreviewOnGutter = getConfiguredProperty(document, 'showImagePreviewOnGutter', true);
-            const visibleLines = [];
+            const visibleLines = new Set<number>();
             for (const editor of editors) {
                 for (const range of editor.visibleRanges) {
                     let lineIndex = range.start.line;
                     while (lineIndex <= range.end.line) {
-                        visibleLines.push(lineIndex);
+                        visibleLines.add(lineIndex);
                         lineIndex++;
                     }
                 }
@@ -227,7 +227,7 @@ export function imageDecorator(
             scanResult.token.cancel();
             scanResult.token = new vscode.CancellationTokenSource();
 
-            decoratorProvider(document, visibleLines, scanResult.token.token)
+            decoratorProvider(document, Array.from(visibleLines), scanResult.token.token)
                 .then((symbolResponse) => {
                     const scanResult = getDocumentDecorators(document);
                     clearEditorDecorations(
