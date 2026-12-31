@@ -1,7 +1,7 @@
 {
   "name": "vscode-gutter-preview",
   "displayName": "Image preview",
-  "version": "0.33.0",
+  "version": "0.33.1",
   "private": true,
   "description": "Shows image preview in the gutter and on hover",
   "categories": [
