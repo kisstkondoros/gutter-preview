@@ -14,6 +14,13 @@ Shows image preview in the gutter and on hover
 
 ### Change Log
 
+- 0.33.0
+    - Update changelog
+    - Optimized fs operations
+    - Switched to incremental text document sync / increased scroll scan throttle (from 50ms to 150ms)
+    - Fixed typescript path handling
+    - Fixed leaking file watch handles
+    - Updated dependencies and build config
 - 0.32.2
     - Update changelog
     - Support slash "/" in aliases
