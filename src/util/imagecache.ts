@@ -4,6 +4,7 @@ import * as path from 'node:path';
 import * as fs from 'node:fs';
 import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import * as mime from 'mime-types';
 
 import { copyFile } from './fileutil';
 import { replaceCurrentColorInFileContent } from './currentColorHelper';
@@ -17,7 +18,7 @@ let imageCache: Map<string, Thenable<StoredImage>> = new Map();
 let currentColor: string;
 let storagePath: string;
 
-async function downloadImage(absoluteImagePath: string, filePath: string) {
+async function downloadImage(absoluteImagePath: string) {
     const MAX_SIZE = 20 * 1024 * 1024; // 20 MB
     const controller = new AbortController();
 
@@ -54,12 +55,18 @@ async function downloadImage(absoluteImagePath: string, filePath: string) {
         },
     });
 
+    const ext = mime.extension(resp.headers.get('content-type') || 'png');
+    const tempFile = tmp.fileSync({
+        tmpdir: storagePath,
+        postfix: '.' + ext,
+    });
+    const targetPath = tempFile.name;
     try {
-        await pipeline(resp.body, sizeLimiter, fs.createWriteStream(filePath));
-        return filePath;
+        await pipeline(resp.body, sizeLimiter, fs.createWriteStream(targetPath));
+        return targetPath;
     } catch (err) {
         // Clean up partially written file if the download aborts or fails
-        await fs.promises.rm(filePath, { force: true });
+        await fs.promises.rm(targetPath, { force: true });
         throw err;
     }
 }
@@ -108,15 +115,10 @@ export const ImageCache = {
                 if (!fs.existsSync(storagePath)) {
                     fs.mkdirSync(storagePath);
                 }
-                const tempFile = tmp.fileSync({
-                    tmpdir: storagePath,
-                    postfix: absoluteImageUrl.path ? path.parse(absoluteImageUrl.path).ext : '.png',
-                });
-                const filePath = tempFile.name;
                 const promise = new Promise<StoredImage>((resolve, reject) => {
                     if (absoluteImageUrl.scheme && absoluteImageUrl.scheme.startsWith('http')) {
                         try {
-                            const download = downloadImage(absoluteImagePath, filePath);
+                            const download = downloadImage(absoluteImagePath);
                             resolve(
                                 download.then((imagePath) => {
                                     return {
@@ -129,6 +131,11 @@ export const ImageCache = {
                             reject(error);
                         }
                     } else {
+                        const tempFile = tmp.fileSync({
+                            tmpdir: storagePath,
+                            postfix: absoluteImageUrl.path ? path.parse(absoluteImageUrl.path).ext : '.png',
+                        });
+                        const filePath = tempFile.name;
                         let handle: FSWatcher | null = null;
                         try {
                             handle = fs.watch(absoluteImagePath, function fileChangeListener() {
