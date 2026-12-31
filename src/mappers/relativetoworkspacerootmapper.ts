@@ -1,8 +1,8 @@
 import * as path from 'path';
-import * as fs from 'fs';
 
 import { AbsoluteUrlMapper } from './mapper';
 import { ImageCache } from '../util/imagecache';
+import { isFile } from '../util/fileutil';
 
 class RelativeToWorkspaceRootFileUrlMapper implements AbsoluteUrlMapper {
     private additionalSourceFolders: string[] = [];
@@ -43,8 +43,9 @@ class RelativeToWorkspaceRootFileUrlMapper implements AbsoluteUrlMapper {
                 for (let index = 0; index < pathsToTest.length; index++) {
                     const testPath = pathsToTest[index];
                     let testImagePath = path.join(rootPath, testPath);
-                    if (ImageCache.has(testImagePath) || fs.existsSync(testImagePath)) {
+                    if (ImageCache.has(testImagePath) || isFile(testImagePath)) {
                         absoluteImagePath = testImagePath;
+                        break;
                     } else if (this.additionalSourceFolders.length > 0) {
                         for (let i = 0; i < this.additionalSourceFolders.length; i++) {
                             const additionalSourceFolder = this.additionalSourceFolders[i];
@@ -54,7 +55,7 @@ class RelativeToWorkspaceRootFileUrlMapper implements AbsoluteUrlMapper {
                             } else {
                                 testImagePath = path.join(rootPath, additionalSourceFolder, testPath);
                             }
-                            if (ImageCache.has(testImagePath) || fs.existsSync(testImagePath)) {
+                            if (ImageCache.has(testImagePath) || isFile(testImagePath)) {
                                 absoluteImagePath = testImagePath;
                                 break;
                             }

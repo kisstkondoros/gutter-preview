@@ -1,8 +1,8 @@
 import * as path from 'path';
-import * as fs from 'fs';
 
 import { AbsoluteUrlMapper } from './mapper';
 import { ImageCache } from '../util/imagecache';
+import { isFile } from '../util/fileutil';
 
 export const simpleUrlMapper: AbsoluteUrlMapper = {
     map(_fileName: string, imagePath: string) {
@@ -12,7 +12,7 @@ export const simpleUrlMapper: AbsoluteUrlMapper = {
         } else if (imagePath.indexOf('//') == 0) {
             absoluteImagePath = 'http:' + imagePath;
         } else if (path.isAbsolute(imagePath)) {
-            if (ImageCache.has(imagePath) || fs.existsSync(imagePath)) {
+            if (ImageCache.has(imagePath) || isFile(imagePath)) {
                 absoluteImagePath = imagePath;
             }
         }

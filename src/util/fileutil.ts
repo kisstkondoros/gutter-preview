@@ -51,3 +51,7 @@ export function isLocalFile(source: string): boolean {
 export function isUrlEncodedFile(path: string): boolean {
     return path.startsWith('data:image');
 }
+
+export const isFile = (filePath: string): boolean => {
+    return fs.statSync(filePath, { throwIfNoEntry: false })?.isFile() ?? false;
+};
