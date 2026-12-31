@@ -14,6 +14,8 @@ Shows image preview in the gutter and on hover
 
 ### Change Log
 
+- 0.34.2
+    - Fix link detection in linkRecognizer
 - 0.34.1
     - Fix issues where images might not be displayed (contribution by @tofrankie)
 - 0.34.0
