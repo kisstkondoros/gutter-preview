@@ -108,10 +108,10 @@ async function collectEntries(
         })
         .filter((p: RegExp | undefined) => !!p);
 
-    const lines = document.getText().split(/\r\n|\r|\n/);
     let relativeImageDir = '';
     for (const lineIndex of request.visibleLines) {
-        var line = lines[lineIndex];
+        const lineRange = document.getLineRange(lineIndex);
+        var line = document.getText(lineRange);
         if (!line) continue;
         if (cancellationToken.isCancellationRequested) return await Promise.all(items);
         if (line.length > 20000) {
