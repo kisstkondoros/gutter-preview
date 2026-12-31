@@ -89,7 +89,7 @@ export function activate(context: ExtensionContext) {
     var output: OutputChannel | undefined = undefined;
 
     let clientOptions: LanguageClientOptions = {
-        documentSelector: ['*'],
+        documentSelector: [{ scheme: 'file' }, { scheme: 'untitled' }, { scheme: 'vscode-remote' }],
         initializationOptions: {
             storagePath: storageUri.fsPath,
         },
